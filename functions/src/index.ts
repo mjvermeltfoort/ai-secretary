@@ -6,6 +6,7 @@ import { defineSecret } from "firebase-functions/params";
 import OpenAI, { toFile } from "openai";
 
 import { requireOwnerAccess } from "./access";
+import { meetingTextModel } from "./meetingTextModel";
 
 initializeApp();
 export { summarizeVoiceContext } from "./voiceBriefing";
@@ -130,7 +131,7 @@ export const generateMeetingNotes = onCall(
     const openQuestions = (await db.doc(`users/${uid}/meetings/${input.meetingId}/kneut/latest`).get()).data()?.assessment?.questions ?? [];
     const client = new OpenAI({ apiKey });
     const response = await client.responses.create({
-      model: "gpt-4o-mini",
+      ...meetingTextModel,
       input: [
         {
           role: "system",
@@ -185,14 +186,14 @@ export const generateMeetingNotes = onCall(
       actionItems: notes.actionItems,
       clarificationQuestions: notes.clarificationQuestions,
       createdAt: Timestamp.now(),
-      model: "gpt-4o-mini",
+      model: meetingTextModel.model,
     });
 
     return {
       meetingId: input.meetingId,
       revision,
       ...notes,
-      model: "gpt-4o-mini",
+      model: meetingTextModel.model,
     } satisfies MeetingNotesResult;
   },
 );
