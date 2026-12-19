@@ -4,6 +4,7 @@ import { defineSecret } from "firebase-functions/params";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import OpenAI from "openai";
 import { requireOwnerAccess } from "./access";
+import { meetingTextModel } from "./meetingTextModel";
 import { validMeetingId } from "./voice";
 
 const key = defineSecret("OPENAI_API_KEY");
@@ -67,7 +68,8 @@ export const assessMeetingClarity = onCall({ region: "europe-west1", timeoutSeco
     if (!apiKey) throw new HttpsError("failed-precondition", "OPENAI_API_KEY ontbreekt.");
     const client = new OpenAI({ apiKey, timeout: 45000, maxRetries: 0 });
     const response = await client.responses.create({
-      model: "gpt-4o-mini", max_output_tokens: 2200,
+      ...meetingTextModel,
+      max_output_tokens: 2200,
       instructions: assessmentInstructions,
       input: JSON.stringify({ previousQuestions: claim.questions, recentTranscript: text }),
       text: { format: { type: "json_schema", name: "meeting_clarity", strict: true, schema } },

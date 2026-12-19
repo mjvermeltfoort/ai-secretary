@@ -4,6 +4,7 @@ import { defineSecret } from "firebase-functions/params";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import OpenAI from "openai";
 import { requireOwnerAccess } from "./access";
+import { meetingTextModel } from "./meetingTextModel";
 import { validMeetingId } from "./voice";
 const key=defineSecret("OPENAI_API_KEY");
 export interface BriefingInput {meetingId:string;runId:string;sequence:number;total:number;text:string;}
@@ -37,7 +38,7 @@ export const summarizeVoiceContext=onCall({region:"europe-west1",timeoutSeconds:
   try {
     const apiKey=key.value();if(!apiKey)throw new HttpsError("failed-precondition","OPENAI_API_KEY ontbreekt.");
     const client=new OpenAI({apiKey,timeout:55000,maxRetries:0});
-    const response=await client.responses.create({model:"gpt-4o-mini",instructions:briefingInstructions,max_output_tokens:1800,
+    const response=await client.responses.create({...meetingTextModel,instructions:briefingInstructions,max_output_tokens:1800,
       input:JSON.stringify({previousSummary:claim.previous,newTranscript:input.text,part:input.sequence,total:input.total})});
     const summary=response.output_text?.trim();
     if(!summary || summary.length>8000)throw new HttpsError("unavailable","Geen bruikbare gesprekssamenvatting ontvangen.");
